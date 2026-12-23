@@ -62,6 +62,114 @@ pub fn eval_with_prefs(expression: &str, prefs: BridgeUserPrefs) -> Result<Strin
         prefs.allow_fractions,
     )
 }
+use std::ffi::{CStr, CString};
+use std::os::raw::{c_char, c_int, c_uint};
+use std::panic;
+
+/// Maximum input expression size in bytes to bound CPU time (battery) and heap growth (RAM).
+pub const MAX_EXPR_BYTES: usize = 4096;
+
+/// Display mode tag for C ABI:
+/// `0` = Norm1, `1` = Norm2, `2` = Sci(`sci_digits`).
+#[unsafe(no_mangle)]
+pub extern "C" fn ganaka_eval_c(
+    expr_ptr: *const c_char,
+    mode_tag: c_uint,
+    sci_digits: c_uint,
+    use_comma: c_int,
+    allow_fractions: c_int,
+    out_result: *mut *mut c_char,
+    out_error: *mut *mut c_char,
+) -> c_int {
+    let res = panic::catch_unwind(|| -> Result<String, String> {
+        if expr_ptr.is_null() || out_result.is_null() || out_error.is_null() {
+            return Err("Null pointer passed to ganaka_eval_c".to_string());
+        }
+
+        let c_expr = unsafe { CStr::from_ptr(expr_ptr) };
+        let bytes = c_expr.to_bytes();
+        if bytes.len() > MAX_EXPR_BYTES {
+            return Err(format!(
+                "Expression exceeds maximum allowed length of {MAX_EXPR_BYTES} bytes"
+            ));
+        }
+
+        let expr = std::str::from_utf8(bytes)
+            .map_err(|e| format!("Invalid UTF-8 expression: {e}"))?;
+
+        let mode = match mode_tag {
+            0 => BridgeDisplayMode::Norm1,
+            1 => BridgeDisplayMode::Norm2,
+            2 => {
+                let digits = u8::try_from(sci_digits)
+                    .map_err(|_| "Scientific notation digits out of range".to_string())?;
+                BridgeDisplayMode::Sci(digits)
+            }
+            _ => return Err(format!("Unknown display mode tag: {mode_tag}")),
+        };
+
+        let prefs = BridgeUserPrefs {
+            display_mode: mode,
+            use_comma: use_comma != 0,
+            allow_fractions: allow_fractions != 0,
+            history_enabled: false,
+        };
+
+        eval_with_prefs(expr, prefs).map_err(|err| format!("{err:?}"))
+    });
+
+    unsafe {
+        if !out_result.is_null() {
+            *out_result = std::ptr::null_mut();
+        }
+        if !out_error.is_null() {
+            *out_error = std::ptr::null_mut();
+        }
+    }
+
+    match res {
+        Ok(Ok(formatted)) => {
+            if let Ok(c_str) = CString::new(formatted) {
+                unsafe { *out_result = c_str.into_raw() };
+                0
+            } else {
+                unsafe { write_c_err(out_error, "Result contained interior NUL byte") };
+                1
+            }
+        }
+        Ok(Err(msg)) => {
+            unsafe { write_c_err(out_error, &msg) };
+            1
+        }
+        Err(_) => {
+            unsafe { write_c_err(out_error, "Panic caught in ganaka_eval_c") };
+            2
+        }
+    }
+}
+
+unsafe fn write_c_err(out_error: *mut *mut c_char, msg: &str) {
+    if out_error.is_null() {
+        return;
+    }
+    let sanitized = msg.replace('\0', " ");
+    if let Ok(c_str) = CString::new(sanitized) {
+        unsafe {
+            *out_error = c_str.into_raw();
+        }
+    }
+}
+
+/// Frees a string allocated by `ganaka_eval_c`.
+#[unsafe(no_mangle)]
+pub extern "C" fn ganaka_free_string(ptr: *mut c_char) {
+    if ptr.is_null() {
+        return;
+    }
+    unsafe {
+        let _ = CString::from_raw(ptr);
+    }
+}
 
 #[cfg(test)]
 mod tests {
