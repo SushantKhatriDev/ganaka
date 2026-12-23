@@ -46,7 +46,7 @@ jobs:
           if [ -f "app/native/ganaka_bridge.dll" ]; then
             cp -f "app/native/ganaka_bridge.dll" dist/ganaka-windows-x86_64/
           fi
-          (cd dist && zip -r ../stage/ganaka-windows-x86_64.zip ganaka-windows-x86_64)
+          (cd dist && 7z a -tzip ../stage/ganaka-windows-x86_64.zip ganaka-windows-x86_64 >/dev/null)
           sha256sum stage/ganaka-windows-x86_64.zip > stage/ganaka-windows-x86_64.zip.sha256
 
       - uses: actions/upload-artifact@v4
