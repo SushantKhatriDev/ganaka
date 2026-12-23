@@ -1,0 +1,10 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/ganaka_core",
+    "crates/ganaka_bridge",
+]
+
+[workspace.package]
+edition = "2024"
+license = "Apache-2.0"
