@@ -111,8 +111,8 @@ fn format_exact_rational(r: &BigRational, opts: FormatOptions) -> Option<String>
 
     let use_sci = match opts.display_mode {
         DisplayMode::Sci(_) => true,
-        DisplayMode::Norm1 => exp10 < -2 || exp10 >= 10,
-        DisplayMode::Norm2 => exp10 < -9 || exp10 >= 10,
+        DisplayMode::Norm1 => !(-2..10).contains(&exp10),
+        DisplayMode::Norm2 => !(-9..10).contains(&exp10),
     };
 
     let sign = if neg { "-" } else { "" };
@@ -163,8 +163,8 @@ pub fn format_f64(val: f64, opts: FormatOptions) -> String {
     let (digits, exp10) = round_sig_digits_half_to_even(abs_val, sig_digits);
     let use_sci = match opts.display_mode {
         DisplayMode::Sci(_) => true,
-        DisplayMode::Norm1 => exp10 < -2 || exp10 >= 10,
-        DisplayMode::Norm2 => exp10 < -9 || exp10 >= 10,
+        DisplayMode::Norm1 => !(-2..10).contains(&exp10),
+        DisplayMode::Norm2 => !(-9..10).contains(&exp10),
     };
 
     let sign = if neg { "-" } else { "" };
