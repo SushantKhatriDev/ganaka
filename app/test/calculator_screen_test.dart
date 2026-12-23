@@ -6,7 +6,9 @@ import 'package:ganaka/state/calculator_prefs.dart';
 import 'package:ganaka/ui/calculator_screen.dart';
 
 Future<void> _tapKey(WidgetTester tester, String label) async {
-  final finder = find.ancestor(of: find.text(label), matching: find.byType(FilledButton)).first;
+  final finder = find.text(label).first;
+  await tester.ensureVisible(finder);
+  await tester.pump();
   await tester.tap(finder);
   await tester.pump();
 }

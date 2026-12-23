@@ -322,10 +322,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 },
               ),
               const SizedBox(height: 8),
-              SizedBox(
-                height: 280,
-                child: GridView.builder(
-                  itemCount: mainKeys.length,
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: mainKeys.length,
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 5,
                     crossAxisSpacing: 6,
@@ -365,7 +365,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     );
                   },
                 ),
-              ),
               const SizedBox(height: 4),
               const Text(
                 'PRIVATE MODE · NO COOKIES · NO TRACKING · OPT-IN HISTORY',
