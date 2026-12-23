@@ -60,12 +60,8 @@ DESKTOP
             cp "app/assets/icon.png" "$APPDIR/ganaka.png"
             cp "app/assets/icon.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/ganaka.png"
           else
-            python3 - << 'ICONEOF'
-import base64, pathlib
-png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
-for p in ["dist/Ganaka.AppDir/ganaka.png", "dist/Ganaka.AppDir/usr/share/icons/hicolor/256x256/apps/ganaka.png"]:
-    pathlib.Path(p).write_bytes(png)
-ICONEOF
+            printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' | base64 -d > "$APPDIR/ganaka.png"
+            cp "$APPDIR/ganaka.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/ganaka.png"
           fi
           cat << 'APPRUN' > "$APPDIR/AppRun"
 #!/usr/bin/env bash
