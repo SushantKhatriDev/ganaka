@@ -201,175 +201,177 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(12),
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFC5D0B7),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF343A40), width: 2),
+        SingleChildScrollView(
+          child: child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFC5D0B7),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFF343A40), width: 2),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          _angleMode,
+                          style: const TextStyle(
+                            color: Color(0xFF20271D),
+                            fontFamily: 'monospace',
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          _calcMode,
+                          style: const TextStyle(
+                            color: Color(0xFF20271D),
+                            fontFamily: 'monospace',
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          modifierLabel,
+                          style: const TextStyle(
+                            color: Color(0xFF20271D),
+                            fontFamily: 'monospace',
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _expression.isEmpty ? '0' : _expression,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF20271D),
+                        fontFamily: 'monospace',
+                        fontSize: 18,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _output,
+                      textAlign: TextAlign.right,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: _isError
+                            ? const Color(0xFFA82B2B)
+                            : const Color(0xFF20271D),
+                        fontFamily: 'monospace',
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              const SizedBox(height: 8),
+              Row(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        _angleMode,
-                        style: const TextStyle(
-                          color: Color(0xFF20271D),
-                          fontFamily: 'monospace',
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        _calcMode,
-                        style: const TextStyle(
-                          color: Color(0xFF20271D),
-                          fontFamily: 'monospace',
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        modifierLabel,
-                        style: const TextStyle(
-                          color: Color(0xFF20271D),
-                          fontFamily: 'monospace',
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _expression.isEmpty ? '0' : _expression,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF20271D),
-                      fontFamily: 'monospace',
-                      fontSize: 18,
+                  Expanded(
+                    child: _buildKeyButton(
+                      'SHIFT',
+                      () => setState(() {
+                        _shifted = !_shifted;
+                        _alpha = false;
+                      }),
+                      background: const Color(0xFFE0B43B),
+                      foreground: const Color(0xFF1A1D20),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _output,
-                    textAlign: TextAlign.right,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: _isError
-                          ? const Color(0xFFA82B2B)
-                          : const Color(0xFF20271D),
-                      fontFamily: 'monospace',
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: _buildKeyButton(
+                      'ALPHA',
+                      () => setState(() {
+                        _alpha = !_alpha;
+                        _shifted = false;
+                      }),
+                      background: const Color(0xFFD65A5A),
+                      foreground: Colors.white,
                     ),
                   ),
+                  const SizedBox(width: 6),
+                  Expanded(child: _buildKeyButton('MODE', _cycleDisplayMode)),
+                  const SizedBox(width: 6),
+                  Expanded(child: _buildKeyButton('SETUP', _cycleAngle)),
                 ],
               ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildKeyButton(
-                    'SHIFT',
-                    () => setState(() {
-                      _shifted = !_shifted;
-                      _alpha = false;
-                    }),
-                    background: const Color(0xFFE0B43B),
-                    foreground: const Color(0xFF1A1D20),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _buildKeyButton(
-                    'ALPHA',
-                    () => setState(() {
-                      _alpha = !_alpha;
-                      _shifted = false;
-                    }),
-                    background: const Color(0xFFD65A5A),
-                    foreground: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(child: _buildKeyButton('MODE', _cycleDisplayMode)),
-                const SizedBox(width: 6),
-                Expanded(child: _buildKeyButton('SETUP', _cycleAngle)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: sciKeys.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 5,
-                crossAxisSpacing: 6,
-                mainAxisSpacing: 6,
-                childAspectRatio: 1.55,
-              ),
-              itemBuilder: (context, index) {
-                final (label, token) = sciKeys[index];
-                return _buildKeyButton(label, () => _appendToken(token));
-              },
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: GridView.builder(
-                itemCount: mainKeys.length,
+              const SizedBox(height: 8),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: sciKeys.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 5,
                   crossAxisSpacing: 6,
                   mainAxisSpacing: 6,
+                  childAspectRatio: 1.55,
                 ),
                 itemBuilder: (context, index) {
-                  final label = mainKeys[index];
-                  final isDanger = label == 'DEL' || label == 'AC';
-                  final isAccent = label == '=' ||
-                      const {'+', '-', '*', '/', '%', '(', ')', 'Ans', 'E', 'π'}
-                          .contains(label);
-
-                  return _buildKeyButton(
-                    label,
-                    () {
-                      switch (label) {
-                        case 'AC':
-                          _clearAll();
-                        case 'DEL':
-                          _backspace();
-                        case '=':
-                          _evaluate();
-                        default:
-                          _appendToken(label);
-                      }
-                    },
-                    background: isDanger
-                        ? const Color(0xFFB83232)
-                        : (isAccent
-                            ? scheme.secondaryContainer
-                            : scheme.surfaceContainerHighest),
-                    foreground: isDanger
-                        ? Colors.white
-                        : (isAccent
-                            ? scheme.onSecondaryContainer
-                            : scheme.onSurface),
-                  );
+                  final (label, token) = sciKeys[index];
+                  return _buildKeyButton(label, () => _appendToken(token));
                 },
               ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'PRIVATE MODE · NO COOKIES · NO TRACKING · OPT-IN HISTORY',
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
-            ),
-          ],
+              const SizedBox(height: 8),
+              Expanded(
+                child: GridView.builder(
+                  itemCount: mainKeys.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 5,
+                    crossAxisSpacing: 6,
+                    mainAxisSpacing: 6,
+                  ),
+                  itemBuilder: (context, index) {
+                    final label = mainKeys[index];
+                    final isDanger = label == 'DEL' || label == 'AC';
+                    final isAccent = label == '=' ||
+                        const {'+', '-', '*', '/', '%', '(', ')', 'Ans', 'E', 'π'}
+                            .contains(label);
+  
+                    return _buildKeyButton(
+                      label,
+                      () {
+                        switch (label) {
+                          case 'AC':
+                            _clearAll();
+                          case 'DEL':
+                            _backspace();
+                          case '=':
+                            _evaluate();
+                          default:
+                            _appendToken(label);
+                        }
+                      },
+                      background: isDanger
+                          ? const Color(0xFFB83232)
+                          : (isAccent
+                              ? scheme.secondaryContainer
+                              : scheme.surfaceContainerHighest),
+                      foreground: isDanger
+                          ? Colors.white
+                          : (isAccent
+                              ? scheme.onSecondaryContainer
+                              : scheme.onSurface),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'PRIVATE MODE · NO COOKIES · NO TRACKING · OPT-IN HISTORY',
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
         ),
       ),
     );
