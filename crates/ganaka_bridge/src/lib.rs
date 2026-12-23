@@ -216,4 +216,46 @@ mod tests {
     fn propagates_eval_errors() {
         assert!(eval_formatted("1 / 0", BridgeDisplayMode::Norm1, false, false).is_err());
     }
+
+    #[test]
+    fn ffi_eval_success_and_error_paths() {
+        let expr = CString::new("1 / 4").unwrap();
+        let mut out_res: *mut c_char = std::ptr::null_mut();
+        let mut out_err: *mut c_char = std::ptr::null_mut();
+
+        let code = ganaka_eval_c(expr.as_ptr(), 0, 0, 1, 0, &mut out_res, &mut out_err);
+        assert_eq!(code, 0);
+        assert!(out_err.is_null());
+        assert!(!out_res.is_null());
+        let text = unsafe { CStr::from_ptr(out_res) }.to_str().unwrap();
+        assert_eq!(text, "0,25");
+        ganaka_free_string(out_res);
+
+        let bad_expr = CString::new("1 / 0").unwrap();
+        let mut err_res: *mut c_char = std::ptr::null_mut();
+        let mut err_msg: *mut c_char = std::ptr::null_mut();
+        let err_code = ganaka_eval_c(bad_expr.as_ptr(), 0, 0, 0, 0, &mut err_res, &mut err_msg);
+        assert_eq!(err_code, 1);
+        assert!(err_res.is_null());
+        assert!(!err_msg.is_null());
+        ganaka_free_string(err_msg);
+    }
+
+    #[test]
+    fn ffi_rejects_null_and_oversized_input() {
+        let mut out_res: *mut c_char = std::ptr::null_mut();
+        let mut out_err: *mut c_char = std::ptr::null_mut();
+        let code = ganaka_eval_c(std::ptr::null(), 0, 0, 0, 0, &mut out_res, &mut out_err);
+        assert_eq!(code, 1);
+        assert!(!out_err.is_null());
+        ganaka_free_string(out_err);
+
+        let big = CString::new("1".repeat(MAX_EXPR_BYTES + 1)).unwrap();
+        let mut big_res: *mut c_char = std::ptr::null_mut();
+        let mut big_err: *mut c_char = std::ptr::null_mut();
+        let big_code = ganaka_eval_c(big.as_ptr(), 0, 0, 0, 0, &mut big_res, &mut big_err);
+        assert_eq!(big_code, 1);
+        assert!(!big_err.is_null());
+        ganaka_free_string(big_err);
+    }
 }
