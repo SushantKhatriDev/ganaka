@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'ffi/ganaka_bridge.dart';
 import 'privacy/history_store.dart';
 import 'state/calculator_prefs.dart';
