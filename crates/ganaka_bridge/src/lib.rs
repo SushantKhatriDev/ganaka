@@ -71,8 +71,16 @@ pub const MAX_EXPR_BYTES: usize = 4096;
 
 /// Display mode tag for C ABI:
 /// `0` = Norm1, `1` = Norm2, `2` = Sci(`sci_digits`).
+///
+/// Evaluates a C string expression under `ganaka_core` and writes a NUL-terminated
+/// result or error string into `out_result` or `out_error`.
+///
+/// # Safety
+/// - `expr_ptr`, when non-null, must point to a valid NUL-terminated C string within `MAX_EXPR_BYTES`.
+/// - `out_result` and `out_error`, when non-null, must point to writable `*mut c_char` slots.
+/// - Any non-null pointer written to `out_result` or `out_error` must later be freed with `ganaka_free_string`.
 #[unsafe(no_mangle)]
-pub extern "C" fn ganaka_eval_c(
+pub unsafe extern "C" fn ganaka_eval_c(
     expr_ptr: *const c_char,
     mode_tag: c_uint,
     sci_digits: c_uint,
@@ -161,8 +169,11 @@ unsafe fn write_c_err(out_error: *mut *mut c_char, msg: &str) {
 }
 
 /// Frees a string allocated by `ganaka_eval_c`.
+///
+/// # Safety
+/// - `ptr` must be either null or a pointer previously returned by `ganaka_eval_c` and not yet freed.
 #[unsafe(no_mangle)]
-pub extern "C" fn ganaka_free_string(ptr: *mut c_char) {
+pub unsafe extern "C" fn ganaka_free_string(ptr: *mut c_char) {
     if ptr.is_null() {
         return;
     }
@@ -223,39 +234,42 @@ mod tests {
         let mut out_res: *mut c_char = std::ptr::null_mut();
         let mut out_err: *mut c_char = std::ptr::null_mut();
 
-        let code = ganaka_eval_c(expr.as_ptr(), 0, 0, 1, 0, &mut out_res, &mut out_err);
+        let code = unsafe { ganaka_eval_c(expr.as_ptr(), 0, 0, 1, 0, &mut out_res, &mut out_err) };
         assert_eq!(code, 0);
         assert!(out_err.is_null());
         assert!(!out_res.is_null());
         let text = unsafe { CStr::from_ptr(out_res) }.to_str().unwrap();
         assert_eq!(text, "0,25");
-        ganaka_free_string(out_res);
+        unsafe { ganaka_free_string(out_res) };
 
         let bad_expr = CString::new("1 / 0").unwrap();
         let mut err_res: *mut c_char = std::ptr::null_mut();
         let mut err_msg: *mut c_char = std::ptr::null_mut();
-        let err_code = ganaka_eval_c(bad_expr.as_ptr(), 0, 0, 0, 0, &mut err_res, &mut err_msg);
+        let err_code =
+            unsafe { ganaka_eval_c(bad_expr.as_ptr(), 0, 0, 0, 0, &mut err_res, &mut err_msg) };
         assert_eq!(err_code, 1);
         assert!(err_res.is_null());
         assert!(!err_msg.is_null());
-        ganaka_free_string(err_msg);
+        unsafe { ganaka_free_string(err_msg) };
     }
 
     #[test]
     fn ffi_rejects_null_and_oversized_input() {
         let mut out_res: *mut c_char = std::ptr::null_mut();
         let mut out_err: *mut c_char = std::ptr::null_mut();
-        let code = ganaka_eval_c(std::ptr::null(), 0, 0, 0, 0, &mut out_res, &mut out_err);
+        let code =
+            unsafe { ganaka_eval_c(std::ptr::null(), 0, 0, 0, 0, &mut out_res, &mut out_err) };
         assert_eq!(code, 1);
         assert!(!out_err.is_null());
-        ganaka_free_string(out_err);
+        unsafe { ganaka_free_string(out_err) };
 
         let big = CString::new("1".repeat(MAX_EXPR_BYTES + 1)).unwrap();
         let mut big_res: *mut c_char = std::ptr::null_mut();
         let mut big_err: *mut c_char = std::ptr::null_mut();
-        let big_code = ganaka_eval_c(big.as_ptr(), 0, 0, 0, 0, &mut big_res, &mut big_err);
+        let big_code =
+            unsafe { ganaka_eval_c(big.as_ptr(), 0, 0, 0, 0, &mut big_res, &mut big_err) };
         assert_eq!(big_code, 1);
         assert!(!big_err.is_null());
-        ganaka_free_string(big_err);
+        unsafe { ganaka_free_string(big_err) };
     }
 }
