@@ -29,6 +29,10 @@ jobs:
         working-directory: app
         shell: bash
         run: |
+          flutter config --enable-windows-desktop
+          if [ ! -d "windows" ]; then
+            flutter create --platforms=windows .
+          fi
           flutter pub get
           flutter build windows --release
 
