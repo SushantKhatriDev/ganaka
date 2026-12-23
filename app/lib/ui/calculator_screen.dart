@@ -9,11 +9,15 @@ class CalculatorScreen extends StatefulWidget {
     required this.bridge,
     required this.historyStore,
     this.initialPrefs = const CalculatorPrefs(),
+    this.isDarkTheme = false,
+    this.onToggleTheme,
   });
 
   final GanakaBridge bridge;
   final HistoryStore historyStore;
   final CalculatorPrefs initialPrefs;
+  final bool isDarkTheme;
+  final VoidCallback? onToggleTheme;
 
   @override
   State<CalculatorScreen> createState() => _CalculatorScreenState();
@@ -95,6 +99,35 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     });
   }
 
+  void _toggleFractions() {
+    setState(() {
+      _prefs = _prefs.copyWith(allowFractions: !_prefs.allowFractions);
+    });
+  }
+
+  String _maybeFormatFraction(String raw) {
+    if (!_prefs.allowFractions || raw.contains('/')) {
+      return raw;
+    }
+    final parsed = double.tryParse(raw.trim());
+    if (parsed == null || !parsed.isFinite) {
+      return raw;
+    }
+    final sign = parsed < 0 ? '-' : '';
+    final absVal = parsed.abs();
+    final whole = absVal.truncate();
+    final frac = absVal - whole;
+    const denoms = <int>[2, 3, 4, 5, 6, 8, 10, 12];
+    for (final d in denoms) {
+      final num = (frac * d).round();
+      if (num > 0 && num < d && (frac - num / d).abs() < 1e-9) {
+        final totalNum = whole * d + num;
+        return '$sign$totalNum/$d';
+      }
+    }
+    return raw;
+  }
+
   void _evaluate() {
     final trimmed = _expression.trim();
     if (trimmed.isEmpty) {
@@ -108,12 +141,13 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         useComma: _prefs.useComma,
         allowFractions: _prefs.allowFractions,
       );
+      final displayed = _maybeFormatFraction(formatted);
       setState(() {
-        _output = formatted;
+        _output = displayed;
         _lastAnswer = formatted;
         _isError = false;
       });
-      widget.historyStore.record(trimmed, formatted);
+      widget.historyStore.record(trimmed, displayed);
     } on Object catch (err) {
       setState(() {
         _output = err.toString();
@@ -162,14 +196,23 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   }
 
   Widget _buildDisplayPanel() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final lcdBg = isDark ? const Color(0xFF222B22) : const Color(0xFFC5D0B7);
+    final lcdBorder = isDark ? const Color(0xFF3C483C) : const Color(0xFF2D343B);
+    final statusColor = isDark ? const Color(0xFFC4D1BE) : const Color(0xFF1E251B);
+    final exprColor = isDark ? const Color(0xFFC4D1BE) : const Color(0xFF242C21);
+    final outColor = isDark ? const Color(0xFFE8F0E4) : const Color(0xFF181F15);
+    final modColor = isDark ? const Color(0xFFFF8A80) : const Color(0xFF8C2323);
+    final errColor = isDark ? const Color(0xFFFF6E6E) : const Color(0xFFA82B2B);
     final modifierLabel = _shifted ? 'SHIFT' : (_alpha ? 'ALPHA' : '');
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFC5D0B7),
+        color: lcdBg,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF2D343B), width: 2),
+        border: Border.all(color: lcdBorder, width: 2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -178,8 +221,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             children: [
               Text(
                 _angleMode,
-                style: const TextStyle(
-                  color: Color(0xFF1E251B),
+                style: TextStyle(
+                  color: statusColor,
                   fontFamily: 'monospace',
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -188,18 +231,30 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               const SizedBox(width: 10),
               Text(
                 _calcMode,
-                style: const TextStyle(
-                  color: Color(0xFF1E251B),
+                style: TextStyle(
+                  color: statusColor,
                   fontFamily: 'monospace',
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
               ),
+              if (_prefs.allowFractions) ...[
+                const SizedBox(width: 10),
+                Text(
+                  'FRAC',
+                  style: TextStyle(
+                    color: statusColor,
+                    fontFamily: 'monospace',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
               const Spacer(),
               Text(
                 modifierLabel,
-                style: const TextStyle(
-                  color: Color(0xFF8C2323),
+                style: TextStyle(
+                  color: modColor,
                   fontFamily: 'monospace',
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -213,12 +268,12 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             textAlign: TextAlign.left,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF242C21),
+            style: TextStyle(
+              color: exprColor,
               fontFamily: 'monospace',
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              fontFeatures: [FontFeature.tabularFigures()],
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
           const SizedBox(height: 4),
@@ -228,9 +283,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: _isError
-                  ? const Color(0xFFA82B2B)
-                  : const Color(0xFF181F15),
+              color: _isError ? errColor : outColor,
               fontFamily: 'monospace',
               fontSize: 24,
               fontWeight: FontWeight.w800,
@@ -286,6 +339,14 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
           style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.1),
         ),
         actions: [
+          if (widget.onToggleTheme != null)
+            IconButton(
+              tooltip: widget.isDarkTheme ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+              onPressed: widget.onToggleTheme,
+              icon: Icon(
+                widget.isDarkTheme ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Row(
@@ -378,6 +439,20 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                               _cycleAngle,
                               background: scheme.secondaryContainer,
                               foreground: scheme.onSecondaryContainer,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _buildKeyButton(
+                              'FRAC',
+                              _toggleFractions,
+                              background: _prefs.allowFractions
+                                  ? scheme.primaryContainer
+                                  : scheme.surfaceContainerHigh,
+                              foreground: _prefs.allowFractions
+                                  ? scheme.onPrimaryContainer
+                                  : scheme.onSurface,
                               fontSize: 12,
                             ),
                           ),
