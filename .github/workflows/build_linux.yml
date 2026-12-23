@@ -1,0 +1,90 @@
+name: Build Linux AppImage
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux build and AppImage dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev curl file libfuse2t64 || sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev curl file
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Build Rust release library
+        run: |
+          cargo build --release --workspace
+          mkdir -p app/native
+          find target/release -maxdepth 1 -name "libganaka_bridge.so" -exec cp -f {} app/native/ \;
+
+      - name: Build Flutter Linux release bundle
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter build linux --release
+
+      - name: Package AppImage
+        run: |
+          BUNDLE_DIR="app/build/linux/x64/release/bundle"
+          APPDIR="dist/Ganaka.AppDir"
+          rm -rf dist stage
+          mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/lib" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps" stage
+          cp -r "$BUNDLE_DIR"/* "$APPDIR/usr/bin/"
+          if [ -f "app/native/libganaka_bridge.so" ]; then
+            cp -f "app/native/libganaka_bridge.so" "$APPDIR/usr/lib/"
+            cp -f "app/native/libganaka_bridge.so" "$APPDIR/usr/bin/"
+          fi
+          cat << 'DESKTOP' > "$APPDIR/ganaka.desktop"
+[Desktop Entry]
+Type=Application
+Name=Ganaka
+Exec=ganaka
+Icon=ganaka
+Categories=Utility;Calculator;
+Terminal=false
+DESKTOP
+          cp "$APPDIR/ganaka.desktop" "$APPDIR/usr/share/applications/ganaka.desktop"
+          if [ -f "app/assets/icon.png" ]; then
+            cp "app/assets/icon.png" "$APPDIR/ganaka.png"
+            cp "app/assets/icon.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/ganaka.png"
+          else
+            python3 - << 'ICONEOF'
+import base64, pathlib
+png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+for p in ["dist/Ganaka.AppDir/ganaka.png", "dist/Ganaka.AppDir/usr/share/icons/hicolor/256x256/apps/ganaka.png"]:
+    pathlib.Path(p).write_bytes(png)
+ICONEOF
+          fi
+          cat << 'APPRUN' > "$APPDIR/AppRun"
+#!/usr/bin/env bash
+set -e
+HERE="$(dirname "$(readlink -f "${0}")")"
+export LD_LIBRARY_PATH="${HERE}/usr/bin:${HERE}/usr/lib:${LD_LIBRARY_PATH:-}"
+exec "${HERE}/usr/bin/ganaka" "$@"
+APPRUN
+          chmod +x "$APPDIR/AppRun"
+          curl -fsSL -o appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool
+          if ./appimagetool --appimage-extract >/dev/null 2>&1; then
+            ARCH=x86_64 ./squashfs-root/AppRun "$APPDIR" "stage/ganaka-linux-x86_64.AppImage"
+          else
+            ARCH=x86_64 ./appimagetool "$APPDIR" "stage/ganaka-linux-x86_64.AppImage"
+          fi
+          sha256sum stage/ganaka-linux-x86_64.AppImage > stage/ganaka-linux-x86_64.AppImage.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ganaka-linux-x86_64
+          path: stage/*

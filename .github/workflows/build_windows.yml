@@ -1,0 +1,51 @@
+name: Build Windows Release
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Build Rust release DLL
+        shell: bash
+        run: |
+          cargo build --release --workspace
+          mkdir -p app/native
+          find target/release -maxdepth 1 -name "ganaka_bridge.dll" -exec cp -f {} app/native/ \;
+
+      - name: Build Flutter Windows release
+        working-directory: app
+        shell: bash
+        run: |
+          flutter pub get
+          flutter build windows --release
+
+      - name: Package Windows bundle
+        shell: bash
+        run: |
+          RELEASE_DIR="app/build/windows/x64/runner/Release"
+          rm -rf dist stage
+          mkdir -p dist/ganaka-windows-x86_64 stage
+          cp -r "$RELEASE_DIR"/* dist/ganaka-windows-x86_64/
+          if [ -f "app/native/ganaka_bridge.dll" ]; then
+            cp -f "app/native/ganaka_bridge.dll" dist/ganaka-windows-x86_64/
+          fi
+          (cd dist && zip -r ../stage/ganaka-windows-x86_64.zip ganaka-windows-x86_64)
+          sha256sum stage/ganaka-windows-x86_64.zip > stage/ganaka-windows-x86_64.zip.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ganaka-windows-x86_64
+          path: stage/*
