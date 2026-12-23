@@ -20,7 +20,11 @@ pub fn parse(input: &str, decimal_mark: char) -> Result<ExprNode, CalcError> {
     parser.parse_expr()
 }
 
-pub fn evaluate_str(input: &str, decimal_mark: char, ctx: &EvalContext) -> Result<Value, CalcError> {
+pub fn evaluate_str(
+    input: &str,
+    decimal_mark: char,
+    ctx: &EvalContext,
+) -> Result<Value, CalcError> {
     let ast = parse(input, decimal_mark)?;
     eval(&ast, ctx)
 }

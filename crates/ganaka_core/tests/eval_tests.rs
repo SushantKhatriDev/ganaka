@@ -18,7 +18,10 @@ fn implicit_multiplication_and_precedence() {
 
     // -2^2 = -(2^2) = -4
     let neg_pow = evaluate_str("-2^2", '.', &ctx).unwrap();
-    assert_eq!(neg_pow, Value::Exact(BigRational::from_integer(BigInt::from(-4))));
+    assert_eq!(
+        neg_pow,
+        Value::Exact(BigRational::from_integer(BigInt::from(-4)))
+    );
 }
 
 #[test]

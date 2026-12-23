@@ -33,10 +33,7 @@ impl Default for FormatOptions {
 pub fn format_value(val: &Value, opts: FormatOptions) -> String {
     match val {
         Value::Exact(r) => {
-            if opts.allow_fractions
-                && !r.is_integer()
-                && fits_fraction_display(r)
-            {
+            if opts.allow_fractions && !r.is_integer() && fits_fraction_display(r) {
                 let sign = if r.is_negative() { "-" } else { "" };
                 let num_str = r.numer().abs().to_string();
                 let den_str = r.denom().to_string();
@@ -87,8 +84,8 @@ fn format_exact_rational(r: &BigRational, opts: FormatOptions) -> Option<String>
     let has_rem = !abs_r.is_zero();
     let guard = digits[sig_digits];
     let kept = &mut digits[..sig_digits];
-    let round_up = guard > 5
-        || (guard == 5 && (has_rem || kept.last().copied().unwrap_or(0) % 2 == 1));
+    let round_up =
+        guard > 5 || (guard == 5 && (has_rem || kept.last().copied().unwrap_or(0) % 2 == 1));
 
     if round_up {
         let mut carry = 1u8;
@@ -142,11 +139,7 @@ fn fits_fraction_display(r: &BigRational) -> bool {
 fn rational_to_approx(r: &BigRational) -> f64 {
     let n = r.numer().to_f64().unwrap_or(f64::INFINITY);
     let d = r.denom().to_f64().unwrap_or(1.0);
-    if d == 0.0 {
-        f64::NAN
-    } else {
-        n / d
-    }
+    if d == 0.0 { f64::NAN } else { n / d }
 }
 
 pub fn format_f64(val: f64, opts: FormatOptions) -> String {
@@ -176,7 +169,12 @@ pub fn format_f64(val: f64, opts: FormatOptions) -> String {
 
     let sign = if neg { "-" } else { "" };
     let body = if use_sci {
-        render_sci(&digits, exp10, opts.decimal_mark, matches!(opts.display_mode, DisplayMode::Sci(_)))
+        render_sci(
+            &digits,
+            exp10,
+            opts.decimal_mark,
+            matches!(opts.display_mode, DisplayMode::Sci(_)),
+        )
     } else {
         render_normal(&digits, exp10, opts.decimal_mark)
     };
@@ -193,8 +191,7 @@ fn format_zero(opts: FormatOptions) -> String {
                 "0e0".to_string()
             } else {
                 let zeros = "0".repeat(sig - 1);
-                format!("0{}0e0", opts.decimal_mark)
-                    .replace("00e0", &format!("{zeros}e0"))
+                format!("0{}0e0", opts.decimal_mark).replace("00e0", &format!("{zeros}e0"))
             }
         }
     }
@@ -223,7 +220,8 @@ fn round_sig_digits_half_to_even(abs_val: f64, sig_digits: u8) -> (Vec<u8>, i32)
     let guard = rest[0];
     let has_rem = rest[1..].iter().any(|&d| d > 0);
 
-    let round_up = guard > 5 || (guard == 5 && (has_rem || kept.last().copied().unwrap_or(0) % 2 == 1));
+    let round_up =
+        guard > 5 || (guard == 5 && (has_rem || kept.last().copied().unwrap_or(0) % 2 == 1));
     if round_up {
         let mut carry = 1u8;
         for d in kept.iter_mut().rev() {

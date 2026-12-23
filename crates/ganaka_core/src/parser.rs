@@ -98,11 +98,7 @@ impl Parser {
     fn starts_implicit_rhs(&self) -> bool {
         matches!(
             self.peek(),
-            Token::Number(_)
-                | Token::Ident(_)
-                | Token::LParen
-                | Token::Pipe
-                | Token::Minus
+            Token::Number(_) | Token::Ident(_) | Token::LParen | Token::Pipe | Token::Minus
         )
     }
 
