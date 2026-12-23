@@ -23,8 +23,9 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   late CalculatorPrefs _prefs = widget.initialPrefs;
   String _expression = '';
   String _output = '0';
+  String _lastAnswer = '0';
   String _angleMode = 'D';
-  String _calcMode = 'COMP';
+  String _calcMode = 'NORM1';
   bool _shifted = false;
   bool _alpha = false;
   bool _isError = false;
@@ -42,6 +43,10 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       _alpha = false;
       _isError = false;
     });
+  }
+
+  void _insertAns() {
+    _appendToken(_lastAnswer);
   }
 
   void _clearAll() {
@@ -105,6 +110,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       );
       setState(() {
         _output = formatted;
+        _lastAnswer = formatted;
         _isError = false;
       });
       widget.historyStore.record(trimmed, formatted);
@@ -128,6 +134,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     VoidCallback onTap, {
     Color? background,
     Color? foreground,
+    double fontSize = 14,
   }) {
     final scheme = Theme.of(context).colorScheme;
     return FilledButton.tonal(
@@ -135,15 +142,102 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       style: FilledButton.styleFrom(
         backgroundColor: background ?? scheme.surfaceContainerHigh,
         foregroundColor: foreground ?? scheme.onSurface,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
           label,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          maxLines: 1,
+          style: TextStyle(
+            fontSize: fontSize,
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildDisplayPanel() {
+    final modifierLabel = _shifted ? 'SHIFT' : (_alpha ? 'ALPHA' : '');
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFC5D0B7),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF2D343B), width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(
+                _angleMode,
+                style: const TextStyle(
+                  color: Color(0xFF1E251B),
+                  fontFamily: 'monospace',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                _calcMode,
+                style: const TextStyle(
+                  color: Color(0xFF1E251B),
+                  fontFamily: 'monospace',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                modifierLabel,
+                style: const TextStyle(
+                  color: Color(0xFF8C2323),
+                  fontFamily: 'monospace',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _expression.isEmpty ? ' ' : _expression,
+            textAlign: TextAlign.left,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Color(0xFF242C21),
+              fontFamily: 'monospace',
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _output,
+            textAlign: TextAlign.right,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: _isError
+                  ? const Color(0xFFA82B2B)
+                  : const Color(0xFF181F15),
+              fontFamily: 'monospace',
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -151,16 +245,15 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final modifierLabel = _shifted ? 'S' : (_alpha ? 'A' : '');
 
-    final sciKeys = <(String, String)>[
+    const sciKeys = <(String, String)>[
       ('x⁻¹', '1/('),
       ('n!', '!'),
       ('√', 'sqrt('),
       ('³√', 'cbrt('),
+      ('xʸ', '^'),
       ('x²', '^2'),
       ('x³', '^3'),
-      ('xʸ', '^'),
       ('10ˣ', '10^('),
       ('eˣ', 'exp('),
       ('log', 'log10('),
@@ -168,212 +261,236 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       ('sin', 'sin('),
       ('cos', 'cos('),
       ('tan', 'tan('),
+      ('Abs', 'abs('),
       ('sin⁻¹', 'asin('),
       ('cos⁻¹', 'acos('),
       ('tan⁻¹', 'atan('),
-      ('Abs', 'abs('),
       ('π', 'pi'),
       ('e', 'e'),
     ];
 
-    final mainKeys = <String>[
-      'DEL', 'AC', '(', ')', '%',
-      '7', '8', '9', '/', '*',
-      '4', '5', '6', '-', '+',
-      '1', '2', '3', '.', '=',
-      '0', '00', 'π', 'Ans', 'E',
+    const mainKeys = <String>[
+      '7', '8', '9', 'DEL', 'AC',
+      '4', '5', '6', '*', '/',
+      '1', '2', '3', '+', '-',
+      '0', '.', 'E', 'Ans', '=',
+      '(', ')', '%', 'π', 'e',
     ];
 
     return Scaffold(
+      backgroundColor: scheme.surfaceContainerLowest,
       appBar: AppBar(
-        title: const Text('GANAKA · FX-991ES PLUS'),
+        centerTitle: false,
+        title: const Text(
+          'GANAKA',
+          style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.1),
+        ),
         actions: [
-          Row(
-            children: [
-              const Text('History'),
-              Switch(
-                value: _prefs.historyEnabled,
-                onChanged: _toggleHistory,
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'History',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Switch(
+                  value: _prefs.historyEnabled,
+                  onChanged: _toggleHistory,
+                ),
+              ],
+            ),
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(12),
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Container(
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFC5D0B7),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFF343A40), width: 2),
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: scheme.outlineVariant),
                 ),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _angleMode,
-                          style: const TextStyle(
-                            color: Color(0xFF20271D),
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.bold,
+                    _buildDisplayPanel(),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 36,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _buildKeyButton(
+                              'SHIFT',
+                              () => setState(() {
+                                _shifted = !_shifted;
+                                _alpha = false;
+                              }),
+                              background: _shifted
+                                  ? const Color(0xFFC8991E)
+                                  : const Color(0xFFE0B43B),
+                              foreground: const Color(0xFF1A1D20),
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-                        Text(
-                          _calcMode,
-                          style: const TextStyle(
-                            color: Color(0xFF20271D),
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.bold,
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _buildKeyButton(
+                              'ALPHA',
+                              () => setState(() {
+                                _alpha = !_alpha;
+                                _shifted = false;
+                              }),
+                              background: _alpha
+                                  ? const Color(0xFFB33E3E)
+                                  : const Color(0xFFD65A5A),
+                              foreground: Colors.white,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-                        Text(
-                          modifierLabel,
-                          style: const TextStyle(
-                            color: Color(0xFF20271D),
-                            fontFamily: 'monospace',
-                            fontWeight: FontWeight.bold,
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _buildKeyButton(
+                              'MODE',
+                              _cycleDisplayMode,
+                              background: scheme.secondaryContainer,
+                              foreground: scheme.onSecondaryContainer,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _expression.isEmpty ? '0' : _expression,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF20271D),
-                        fontFamily: 'monospace',
-                        fontSize: 18,
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: _buildKeyButton(
+                              'ANGLE',
+                              _cycleAngle,
+                              background: scheme.secondaryContainer,
+                              foreground: scheme.onSecondaryContainer,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: sciKeys.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 5,
+                        crossAxisSpacing: 6,
+                        mainAxisSpacing: 6,
+                        childAspectRatio: 1.48,
+                      ),
+                      itemBuilder: (context, index) {
+                        final (label, token) = sciKeys[index];
+                        return _buildKeyButton(
+                          label,
+                          () => _appendToken(token),
+                          background: scheme.surfaceContainer,
+                          foreground: scheme.onSurface,
+                          fontSize: 13,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: mainKeys.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 5,
+                        crossAxisSpacing: 6,
+                        mainAxisSpacing: 6,
+                        childAspectRatio: 1.48,
+                      ),
+                      itemBuilder: (context, index) {
+                        final label = mainKeys[index];
+                        final isDanger = label == 'DEL' || label == 'AC';
+                        final isEquals = label == '=';
+                        final isOperator = const {
+                          '+',
+                          '-',
+                          '*',
+                          '/',
+                          '%',
+                          '(',
+                          ')',
+                          'E',
+                          'Ans',
+                          'π',
+                          'e',
+                        }.contains(label);
+
+                        return _buildKeyButton(
+                          label,
+                          () {
+                            switch (label) {
+                              case 'AC':
+                                _clearAll();
+                              case 'DEL':
+                                _backspace();
+                              case '=':
+                                _evaluate();
+                              case 'Ans':
+                                _insertAns();
+                              case 'π':
+                                _appendToken('pi');
+                              default:
+                                _appendToken(label);
+                            }
+                          },
+                          background: isDanger
+                              ? const Color(0xFFB83232)
+                              : isEquals
+                                  ? scheme.primary
+                                  : isOperator
+                                      ? scheme.secondaryContainer
+                                      : scheme.surfaceContainerHighest,
+                          foreground: isDanger
+                              ? Colors.white
+                              : isEquals
+                                  ? scheme.onPrimary
+                                  : isOperator
+                                      ? scheme.onSecondaryContainer
+                                      : scheme.onSurface,
+                          fontSize: isEquals ? 17 : 15,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 8),
                     Text(
-                      _output,
-                      textAlign: TextAlign.right,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                      'PRIVATE MODE · OPT-IN HISTORY',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: _isError
-                            ? const Color(0xFFA82B2B)
-                            : const Color(0xFF20271D),
-                        fontFamily: 'monospace',
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                        letterSpacing: 0.6,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildKeyButton(
-                      'SHIFT',
-                      () => setState(() {
-                        _shifted = !_shifted;
-                        _alpha = false;
-                      }),
-                      background: const Color(0xFFE0B43B),
-                      foreground: const Color(0xFF1A1D20),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: _buildKeyButton(
-                      'ALPHA',
-                      () => setState(() {
-                        _alpha = !_alpha;
-                        _shifted = false;
-                      }),
-                      background: const Color(0xFFD65A5A),
-                      foreground: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(child: _buildKeyButton('MODE', _cycleDisplayMode)),
-                  const SizedBox(width: 6),
-                  Expanded(child: _buildKeyButton('SETUP', _cycleAngle)),
-                ],
-              ),
-              const SizedBox(height: 8),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: sciKeys.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 5,
-                  crossAxisSpacing: 6,
-                  mainAxisSpacing: 6,
-                  childAspectRatio: 1.55,
-                ),
-                itemBuilder: (context, index) {
-                  final (label, token) = sciKeys[index];
-                  return _buildKeyButton(label, () => _appendToken(token));
-                },
-              ),
-              const SizedBox(height: 8),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: mainKeys.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 5,
-                    crossAxisSpacing: 6,
-                    mainAxisSpacing: 6,
-                  ),
-                  itemBuilder: (context, index) {
-                    final label = mainKeys[index];
-                    final isDanger = label == 'DEL' || label == 'AC';
-                    final isAccent = label == '=' ||
-                        const {'+', '-', '*', '/', '%', '(', ')', 'Ans', 'E', 'π'}
-                            .contains(label);
-  
-                    return _buildKeyButton(
-                      label,
-                      () {
-                        switch (label) {
-                          case 'AC':
-                            _clearAll();
-                          case 'DEL':
-                            _backspace();
-                          case '=':
-                            _evaluate();
-                          default:
-                            _appendToken(label);
-                        }
-                      },
-                      background: isDanger
-                          ? const Color(0xFFB83232)
-                          : (isAccent
-                              ? scheme.secondaryContainer
-                              : scheme.surfaceContainerHighest),
-                      foreground: isDanger
-                          ? Colors.white
-                          : (isAccent
-                              ? scheme.onSecondaryContainer
-                              : scheme.onSurface),
-                    );
-                  },
-                ),
-              const SizedBox(height: 4),
-              const Text(
-                'PRIVATE MODE · NO COOKIES · NO TRACKING · OPT-IN HISTORY',
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
-              ),
-            ],
+            ),
           ),
         ),
-        ),
+      ),
     );
   }
 }
