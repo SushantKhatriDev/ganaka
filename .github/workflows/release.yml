@@ -1,0 +1,40 @@
+name: Release Ganaka
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    uses: ./.github/workflows/build_linux.yml
+
+  windows:
+    uses: ./.github/workflows/build_windows.yml
+
+  publish:
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Collect release assets
+        run: |
+          rm -rf release-assets
+          mkdir -p release-assets
+          cp -r artifacts/ganaka-linux-x86_64/* release-assets/
+          cp -r artifacts/ganaka-windows-x86_64/* release-assets/
+          ls -la release-assets
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          generate_release_notes: true
