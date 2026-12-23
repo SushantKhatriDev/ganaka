@@ -93,4 +93,75 @@ void main() {
     await _tapKey(tester, 'SETUP');
     expect(find.text('R'), findsOneWidget);
   });
+  testWidgets('Equals evaluates expression and respects opt-in history',
+      (WidgetTester tester) async {
+    final historyStore = HistoryStore();
+    final bridge = _FakeGanakaBridge((expr, mode) => expr == '12+3' ? '15' : '0');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CalculatorScreen(
+          bridge: bridge,
+          historyStore: historyStore,
+          initialPrefs: const CalculatorPrefs(historyEnabled: false),
+        ),
+      ),
+    );
+
+    await _tapKey(tester, '1');
+    await _tapKey(tester, '2');
+    await _tapKey(tester, '+');
+    await _tapKey(tester, '3');
+    await _tapKey(tester, '=');
+
+    expect(find.text('15'), findsOneWidget);
+    expect(historyStore.entries, isEmpty);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pump();
+    await _tapKey(tester, '=');
+
+    expect(historyStore.entries.length, 1);
+  });
+
+  testWidgets('Equals displays bridge StateError message on invalid input',
+      (WidgetTester tester) async {
+    final bridge = _FakeGanakaBridge(
+      (expr, mode) => throw StateError('Syntax error'),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: CalculatorScreen(
+          bridge: bridge,
+          historyStore: HistoryStore(),
+        ),
+      ),
+    );
+
+    await _tapKey(tester, '1');
+    await _tapKey(tester, '+');
+    await _tapKey(tester, '=');
+
+    expect(find.textContaining('Syntax error'), findsOneWidget);
+  });
+
+
+}
+
+class _FakeGanakaBridge extends GanakaBridge {
+  _FakeGanakaBridge(this._handler);
+
+  final String Function(String expr, GanakaDisplayMode mode) _handler;
+
+  @override
+  String evaluate(
+    String expression, {
+    GanakaDisplayMode mode = GanakaDisplayMode.norm1,
+    int sciDigits = 3,
+    bool useComma = false,
+    bool allowFractions = false,
+  }) {
+    return _handler(expression, mode);
+  }
 }
