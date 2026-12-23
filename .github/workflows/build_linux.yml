@@ -47,14 +47,14 @@ jobs:
             cp -f "app/native/libganaka_bridge.so" "$APPDIR/usr/bin/"
           fi
           cat << 'DESKTOP' > "$APPDIR/ganaka.desktop"
-[Desktop Entry]
-Type=Application
-Name=Ganaka
-Exec=ganaka
-Icon=ganaka
-Categories=Utility;Calculator;
-Terminal=false
-DESKTOP
+          [Desktop Entry]
+          Type=Application
+          Name=Ganaka
+          Exec=ganaka
+          Icon=ganaka
+          Categories=Utility;Calculator;
+          Terminal=false
+          DESKTOP
           cp "$APPDIR/ganaka.desktop" "$APPDIR/usr/share/applications/ganaka.desktop"
           if [ -f "app/assets/icon.png" ]; then
             cp "app/assets/icon.png" "$APPDIR/ganaka.png"
@@ -64,12 +64,12 @@ DESKTOP
             cp "$APPDIR/ganaka.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/ganaka.png"
           fi
           cat << 'APPRUN' > "$APPDIR/AppRun"
-#!/usr/bin/env bash
-set -e
-HERE="$(dirname "$(readlink -f "${0}")")"
-export LD_LIBRARY_PATH="${HERE}/usr/bin:${HERE}/usr/lib:${LD_LIBRARY_PATH:-}"
-exec "${HERE}/usr/bin/ganaka" "$@"
-APPRUN
+          #!/usr/bin/env bash
+          set -e
+          HERE="$(dirname "$(readlink -f "${0}")")"
+          export LD_LIBRARY_PATH="${HERE}/usr/bin:${HERE}/usr/lib:${LD_LIBRARY_PATH:-}"
+          exec "${HERE}/usr/bin/ganaka" "$@"
+          APPRUN
           chmod +x "$APPDIR/AppRun"
           curl -fsSL -o appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
           chmod +x appimagetool
