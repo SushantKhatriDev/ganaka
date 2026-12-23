@@ -1,8 +1,10 @@
 [package]
 name = "ganaka_bridge"
 version = "0.1.0"
-edition.workspace = true
-license.workspace = true
+edition = "2024"
+
+[lib]
+crate-type = ["rlib", "cdylib", "staticlib"]
 
 [dependencies]
 ganaka_core = { path = "../ganaka_core" }
