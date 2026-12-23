@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<title>GANAKA FX-991ES PLUS</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;display:flex;
+ justify-content:center;align-items:center;
+ padding:15px;background:#17191c;
+ font-family:Arial,sans-serif
+}
+.calculator{
+ width:390px;max-width:100%;padding:18px;
+ border-radius:23px;
+ background:linear-gradient(135deg,#d5d7d5,#a5aaa9,#d1d2ce);
+ border:2px solid #747a7c;
+ box-shadow:0 22px 45px #000b,inset 0 2px 5px white
+}
+.header{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:900;letter-spacing:2px}
+.subtitle{font-size:9px;font-weight:bold;letter-spacing:1.5px}
+.model{text-align:right;font-size:11px;font-weight:bold;line-height:1.5}
+.model span{color:#a52a2a}
+.solar{
+ width:105px;height:20px;margin:13px 0 10px auto;
+ background:repeating-linear-gradient(90deg,#151b20 0 15px,#333b42 16px 18px);
+ border:2px solid #666;border-radius:3px
+}
+.screen-frame{
+ padding:8px;background:#343a40;border:2px solid #53595e;
+ border-radius:7px;margin-bottom:16px
+}
+.screen{
+ min-height:100px;background:#c5d0b7;border-radius:3px;
+ padding:7px 9px;color:#20271d;font-family:monospace;
+ box-shadow:inset 0 2px 7px #0004
+}
+.indicators{height:15px;font-size:10px;font-weight:bold;display:flex;justify-content:space-between}
+#expression{
+ width:100%;height:39px;border:0;outline:none;resize:none;
+ overflow-x:auto;background:transparent;color:#20271d;font:17px monospace
+}
+#answer{text-align:right;font-size:21px;font-weight:bold;overflow:hidden;white-space:nowrap}
+.section-label{font-size:9px;font-weight:bold;color:#30383d;margin:0 0 5px 3px}
+.top-area{
+ display:grid;grid-template-columns:1fr 1.5fr 1fr;
+ gap:7px;align-items:center;margin-bottom:13px
+}
+.top-side{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.key{
+ min-width:0;height:36px;border-radius:6px;
+ border:1px solid #626970;background:linear-gradient(#424b53,#20272e);
+ color:white;font-size:11px;font-weight:bold;
+ box-shadow:0 3px 0 #10161b,0 4px 5px #0005;
+ cursor:pointer;user-select:none
+}
+.key:active{transform:translateY(2px)}
+.shift{background:linear-gradient(#ffe17b,#d5a32d);color:#222}
+.alpha{background:linear-gradient(#ef8585,#a72a35)}
+.light-key{background:linear-gradient(#e7e9e7,#a4aaab);color:#252a2d}
+.red-key{background:linear-gradient(#e56d65,#a82b2b)}
+.blue-key{background:linear-gradient(#667e99,#344b63)}
+.nav{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ grid-template-rows:repeat(3,26px);gap:2px;padding:4px;
+ background:radial-gradient(#737c84,#343b42);
+ border:2px solid #8c9499;border-radius:22px
+}
+.nav button{border:0;border-radius:5px;background:linear-gradient(#e5e8e5,#a3aaad);font-weight:bold;cursor:pointer}
+.nav .up{grid-column:2;grid-row:1}
+.nav .left{grid-column:1;grid-row:2}
+.nav .right{grid-column:3;grid-row:2}
+.nav .down{grid-column:2;grid-row:3}
+.function-grid,.main-grid{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+ gap:8px 7px;margin-bottom:14px
+}
+.function-grid .key{height:35px;font-size:10px}
+.main-grid .key{height:43px;font-size:15px}
+.main-grid .number{background:linear-gradient(#56616c,#303943);font-size:18px}
+.main-grid .operator,.main-grid .equal{
+ background:linear-gradient(#e6e8e6,#a5adae);color:#242a2d
+}
+.help{text-align:center;color:#30373c;font-size:9px;font-weight:bold;letter-spacing:1.4px;margin-top:18px}
+.privacy{text-align:center;font-size:9px;color:#27312a;margin-top:8px}
+.menu{display:none;margin-top:12px;padding:10px;border-radius:7px;background:#c5d0b7;color:#20271d;font-family:monospace}
+.menu h3{margin:0 0 8px;font-size:14px}
+.menu button{padding:7px 10px;margin:3px;border:0;border-radius:4px;background:#343c43;color:white;cursor:pointer}
+@media(max-width:390px){
+ .calculator{padding:13px}
+ .function-grid,.main-grid{gap:8px 5px}
+ .main-grid .key{height:40px}
+}
+</style>
+</head>
+
+<body>
+<div class="calculator">
+
+<div class="header">
+ <div>
+  <div class="logo">GANAKA</div>
+  <div class="subtitle">SCIENTIFIC CALCULATOR</div>
+ </div>
+ <div class="model">FX-991ES PLUS<br><span>NATURAL DISPLAY</span></div>
+</div>
+
+<div class="solar"></div>
+
+<div class="screen-frame">
+ <div class="screen">
+  <div class="indicators">
+   <span id="angleStatus">D</span>
+   <span id="modeStatus">COMP</span>
+   <span id="shiftStatus"></span>
+  </div>
+  <textarea id="expression" spellcheck="false" autocomplete="off" placeholder="0"></textarea>
+  <div id="answer">0</div>
+ </div>
+</div>
+
+<div class="top-area">
+ <div class="top-side">
+  <button class="key shift" onclick="toggleShift()">SHIFT</button>
+  <button class="key alpha" onclick="toggleAlpha()">ALPHA</button>
+  <button class="key light-key" onclick="openMenu()">MODE</button>
+  <button class="key light-key" onclick="setup()">SETUP</button>
+ </div>
+
+ <div class="nav">
+  <button class="up" onclick="moveCursor(-1)">▲</button>
+  <button class="left" onclick="moveCursor(-1)">◀</button>
+  <button class="right" onclick="moveCursor(1)">▶</button>
+  <button class="down" onclick="moveCursor(1)">▼</button>
+ </div>
+
+ <div class="top-side">
+  <button class="key light-key" onclick="insert('Ans')">Ans</button>
+  <button class="key light-key" onclick="insert('^')">xʸ</button>
+  <button class="key blue-key" onclick="clearAll()">ON</button>
+  <button class="key red-key" onclick="calculate()">CALC</button>
+ </div>
+</div>
+
+<div class="section-label">SCIENTIFIC FUNCTIONS</div>
+<div class="function-grid">
+ <button class="key" onclick="insert('integral(')">∫</button>
+ <button class="key" onclick="insert('derivative(')">d/dx</button>
+ <button class="key" onclick="insert('factorial(')">x!</button>
+ <button class="key" onclick="insert('1/(')">x⁻¹</button>
+ <button class="key" onclick="insert('sum(')">Σ</button>
+
+ <button class="key" onclick="insert('fraction(')">a/b</button>
+ <button class="key" onclick="insert('sqrt(')">√</button>
+ <button class="key" onclick="insert('cbrt(')">³√</button>
+ <button class="key" onclick="insert('^2')">x²</button>
+ <button class="key" onclick="insert('^3')">x³</button>
+
+ <button class="key" onclick="insert('root(')">ⁿ√</button>
+ <button class="key" onclick="insert('10^(')">10ˣ</button>
+ <button class="key" onclick="insert('exp(')">eˣ</button>
+ <button class="key" onclick="insert('log10(')">log</button>
+ <button class="key" onclick="insert('log(')">ln</button>
+
+ <button class="key" onclick="insert('sin(')">sin</button>
+ <button class="key" onclick="insert('cos(')">cos</button>
+ <button class="key" onclick="insert('tan(')">tan</button>
+ <button class="key" onclick="insert('asin(')">sin⁻¹</button>
+ <button class="key" onclick="insert('acos(')">cos⁻¹</button>
+
+ <button class="key" onclick="insert('atan(')">tan⁻¹</button>
+ <button class="key" onclick="insert('abs(')">Abs</button>
+ <button class="key" onclick="insert('pi')">π</button>
+ <button class="key" onclick="insert('e')">e</button>
+ <button class="key" onclick="insert('factorial(')">n!</button>
+</div>
+
+<div class="section-label">NUMBER AND OPERATOR KEYPAD</div>
+<div class="main-grid">
+ <button class="key red-key" onclick="del()">DEL</button>
+ <button class="key red-key" onclick="clearAll()">AC</button>
+ <button class="key operator" onclick="insert('(')">(</button>
+ <button class="key operator" onclick="insert(')')">)</button>
+ <button class="key operator" onclick="insert('%')">%</button>
+
+ <button class="key number" onclick="insert('7')">7</button>
+ <button class="key number" onclick="insert('8')">8</button>
+ <button class="key number" onclick="insert('9')">9</button>
+ <button class="key operator" onclick="insert('/')">÷</button>
+ <button class="key operator" onclick="insert('*')">×</button>
+
+ <button class="key number" onclick="insert('4')">4</button>
+ <button class="key number" onclick="insert('5')">5</button>
+ <button class="key number" onclick="insert('6')">6</button>
+ <button class="key operator" onclick="insert('-')">−</button>
+ <button class="key operator" onclick="insert('+')">+</button>
+
+ <button class="key number" onclick="insert('1')">1</button>
+ <button class="key number" onclick="insert('2')">2</button>
+ <button class="key number" onclick="insert('3')">3</button>
+ <button class="key operator" onclick="insert('.')">.</button>
+ <button class="key equal" onclick="calculate()">=</button>
+
+ <button class="key number" onclick="insert('0')">0</button>
+ <button class="key number" onclick="insert('00')">00</button>
+ <button class="key operator" onclick="insert('pi')">π</button>
+ <button class="key operator" onclick="insert('Ans')">Ans</button>
+ <button class="key operator" onclick="insert('E')">EXP</button>
+</div>
+
+<div class="help">GANAKA · FX SERIES · PRECISION CALCULATION</div>
+<div class="privacy">🔒 PRIVATE MODE · NO COOKIES · NO TRACKING</div>
+
+<div class="menu" id="menu">
+ <h3>MODE SELECTION</h3>
+ <button onclick="setMode('COMP')">1 COMP</button>
+ <button onclick="setMode('CMPLX')">2 CMPLX</button>
+ <button onclick="setMode('STAT')">3 STAT</button>
+ <button onclick="setMode('BASE-N')">4 BASE-N</button>
+ <button onclick="setMode('EQN')">5 EQN</button>
+ <button onclick="setMode('MATRIX')">6 MATRIX</button>
+ <button onclick="setMode('TABLE')">7 TABLE</button>
+ <button onclick="setMode('VECTOR')">8 VECTOR</button>
+ <button onclick="closeMenu()">CLOSE</button>
+</div>
+
+</div>
+
+<script>
+"use strict";
+
+const exp=document.getElementById("expression");
+const ans=document.getElementById("answer");
+
+let angle="DEG";
+let last=0;
+let shifted=false;
+let alpha=false;
+let mode="COMP";
+
+function insert(value){
+ const a=exp.selectionStart;
+ const b=exp.selectionEnd;
+ exp.setRangeText(value,a,b,"end");
+ exp.focus();
+}
+
+function clearAll(){
+ exp.value="";
+ ans.textContent="0";
+ last=0;
+ shifted=false;
+ alpha=false;
+ updateStatus();
+ exp.focus();
+}
+
+function del(){
+ const a=exp.selectionStart;
+ const b=exp.selectionEnd;
+ if(a!==b)exp.setRangeText("",a,b,"start");
+ else if(a>0)exp.setRangeText("",a-1,a,"start");
+ exp.focus();
+}
+
+function moveCursor(direction){
+ exp.focus();
+ let p=exp.selectionStart;
+ p=Math.max(0,Math.min(exp.value.length,p+direction));
+ exp.setSelectionRange(p,p);
+}
+
+function toggleShift(){
+ shifted=!shifted;
+ alpha=false;
+ updateStatus();
+}
+
+function toggleAlpha(){
+ alpha=!alpha;
+ shifted=false;
+ updateStatus();
+}
+
+function updateStatus(){
+ document.getElementById("angleStatus").textContent=
+ angle==="DEG"?"D":angle==="RAD"?"R":"G";
+ document.getElementById("modeStatus").textContent=mode;
+ document.getElementById("shiftStatus").textContent=
+ shifted?"S":alpha?"A":"";
+}
+
+function openMenu(){
+ document.getElementById("menu").style.display="block";
+}
+
+function closeMenu(){
+ document.getElementById("menu").style.display="none";
+}
+
+function setMode(value){
+ mode=value;
+ updateStatus();
+ closeMenu();
+}
+
+function setup(){
+ angle=angle==="DEG"?"RAD":angle==="RAD"?"GRA":"DEG";
+ updateStatus();
+}
+
+function factorial(n){
+ if(n<0||!Number.isInteger(n)||n>170)
+  throw Error("Math ERROR");
+ let result=1;
+ for(let i=2;i<=n;i++)result*=i;
+ return result;
+}
+
+function toRadians(x){
+ if(angle==="DEG")return x*Math.PI/180;
+ if(angle==="GRA")return x*Math.PI/200;
+ return x;
+}
+
+function fromRadians(x){
+ if(angle==="DEG")return x*180/Math.PI;
+ if(angle==="GRA")return x*200/Math.PI;
+ return x;
+}
+
+function tokenize(source){
+ const tokens=[];
+ let i=0;
+
+ while(i<source.length){
+  const rest=source.slice(i);
+
+  if(/^\s+/.test(rest)){
+   i+=rest.match(/^\s+/)[0].length;
+   continue;
+  }
+
+  const number=rest.match(/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/);
+
+  if(number){
+   tokens.push({type:"number",value:Number(number[0])});
+   i+=number[0].length;
+   continue;
+  }
+
+  const identifier=rest.match(/^[a-zA-Z]+/);
+
+  if(identifier){
+   tokens.push({type:"id",value:identifier[0]});
+   i+=identifier[0].length;
+   continue;
+  }
+
+  if("+-*/%^(),!".includes(source[i])){
+   tokens.push({type:"symbol",value:source[i]});
+   i++;
+   continue;
+  }
+
+  throw Error("Syntax ERROR");
+ }
+
+ tokens.push({type:"eof"});
+ return tokens;
+}
+
+function evaluate(source){
+ const tokens=tokenize(source);
+ let pos=0;
+
+ const peek=()=>tokens[pos];
+ const take=value=>{
+  if(peek().value===value){pos++;return true;}
+  return false;
+ };
+ const expect=value=>{
+  if(!take(value))throw Error("Syntax ERROR");
+ };
+
+ const constants={pi:Math.PI,e:Math.E,ans:last};
+
+ const functions={
+  sin:x=>Math.sin(toRadians(x)),
+  cos:x=>Math.cos(toRadians(x)),
+  tan:x=>Math.tan(toRadians(x)),
+  asin:x=>fromRadians(Math.asin(x)),
+  acos:x=>fromRadians(Math.acos(x)),
+  atan:x=>fromRadians(Math.atan(x)),
+  sqrt:Math.sqrt,
+  cbrt:Math.cbrt,
+  abs:Math.abs,
+  log10:Math.log10,
+  log:Math.log,
+  exp:Math.exp,
+  factorial:factorial,
+  root:(n,x)=>Math.sign(x)<0&&n%2===1
+    ?-Math.pow(-x,1/n):Math.pow(x,1/n),
+  fraction:(a,b)=>a/b
+ };
+
+ function primary(){
+  if(take("(")){
+   const value=expression();
+   expect(")");
+   return value;
+  }
+
+  if(peek().type==="number")return tokens[pos++].value;
+
+  if(peek().type==="id"){
+   const name=tokens[pos++].value.toLowerCase();
+
+   if(take("(")){
+    const args=[];
+    if(!take(")")){
+     do{args.push(expression());}while(take(","));
+     expect(")");
+    }
+    if(!Object.hasOwn(functions,name))throw Error("Math ERROR");
+    return functions[name](...args);
+   }
+
+   if(Object.hasOwn(constants,name))return constants[name];
+   throw Error("Math ERROR");
+  }
+
+  throw Error("Syntax ERROR");
+ }
+
+ function postfix(){
+  let value=primary();
+  while(true){
+   if(take("!"))value=factorial(value);
+   else if(take("%"))value/=100;
+   else break;
+  }
+  return value;
+ }
+
+ function power(){
+  let value=postfix();
+  if(take("^"))value=Math.pow(value,unary());
+  return value;
+ }
+
+ function unary(){
+  if(take("+"))return unary();
+  if(take("-"))return -unary();
+  return power();
+ }
+
+ function term(){
+  let value=unary();
+  while(true){
+   if(take("*"))value*=unary();
+   else if(take("/"))value/=unary();
+   else break;
+  }
+  return value;
+ }
+
+ function expression(){
+  let value=term();
+  while(true){
+   if(take("+"))value+=term();
+   else if(take("-"))value-=term();
+   else break;
+  }
+  return value;
+ }
+
+ const result=expression();
+
+ if(peek().type!=="eof")throw Error("Syntax ERROR");
+ if(typeof result!=="number"||!Number.isFinite(result))
+  throw Error("Math ERROR");
+
+ return result;
+}
+
+function calculate(){
+ try{
+  let s=exp.value.trim();
+  if(!s)return;
+
+  s=s.replace(/×/g,"*")
+     .replace(/÷/g,"/")
+     .replace(/π/g,"pi")
+     .replace(/Ans/g,"ans");
+
+  const result=evaluate(s);
+  last=result;
+  ans.textContent=Number(result.toPrecision(10));
+
+  shifted=false;
+  alpha=false;
+  updateStatus();
+
+ }catch(error){
+  ans.textContent=error.message==="Syntax ERROR"
+    ?"Syntax ERROR":"Math ERROR";
+ }
+}
+
+exp.addEventListener("keydown",function(e){
+ if(e.key==="Enter"){
+  e.preventDefault();
+  calculate();
+ }
+ if(e.key==="Escape")clearAll();
+});
+
+updateStatus();
+</script>
+
+</body>
+</html>
