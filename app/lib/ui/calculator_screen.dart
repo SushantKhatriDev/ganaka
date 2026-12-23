@@ -201,8 +201,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(12),
-        SingleChildScrollView(
-          child: child: SingleChildScrollView(
+        child: SingleChildScrollView(
           child: Column(
             children: [
               Container(
