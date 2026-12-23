@@ -16,3 +16,11 @@ Run the checks enforced in `.github/workflows/ci.yml`:
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --workspace
+
+## Privacy & Storage Policy
+- **No trackers or cookies:** The app and crates must not include analytics SDKs, ad/telemetry trackers, or cookies.
+- **Opt-in calculation history only:** Calculation history is disabled by default. Persisting history requires an explicit user toggle/permission (`history_enabled = false` by default), and clearing/disabling history immediately stops saving new entries.
+
+## Privacy & Storage Policy
+- **No trackers or cookies:** The app and crates must not include analytics SDKs, ad/telemetry trackers, or cookies.
+- **Opt-in calculation history only:** Calculation history is disabled by default (`history_enabled = false`). Persisting history requires explicit user consent/toggle, and disabling or clearing history immediately stops storing entries.
