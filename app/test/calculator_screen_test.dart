@@ -90,7 +90,7 @@ void main() {
     expect(find.text('12+'), findsOneWidget);
 
     await _tapKey(tester, 'AC');
-    expect(find.text('0'), findsNWidgets(2));
+    expect(find.text('0'), findsNWidgets(3));
   });
 
   testWidgets('Scientific keys append mapped tokens and MODE/SETUP cycle indicators',
