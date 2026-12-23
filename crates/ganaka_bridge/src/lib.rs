@@ -94,8 +94,8 @@ pub extern "C" fn ganaka_eval_c(
             ));
         }
 
-        let expr = std::str::from_utf8(bytes)
-            .map_err(|e| format!("Invalid UTF-8 expression: {e}"))?;
+        let expr =
+            std::str::from_utf8(bytes).map_err(|e| format!("Invalid UTF-8 expression: {e}"))?;
 
         let mode = match mode_tag {
             0 => BridgeDisplayMode::Norm1,
