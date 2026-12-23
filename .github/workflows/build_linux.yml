@@ -32,6 +32,10 @@ jobs:
       - name: Build Flutter Linux release bundle
         working-directory: app
         run: |
+          flutter config --enable-linux-desktop
+          if [ ! -d "linux" ]; then
+            flutter create --platforms=linux .
+          fi
           flutter pub get
           flutter build linux --release
 
