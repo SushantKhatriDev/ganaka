@@ -34,3 +34,41 @@ pub fn eval_formatted(
     };
     evaluate_and_format(expression, &ctx, opts)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn evaluates_across_display_modes_and_marks() {
+        assert_eq!(
+            eval_formatted("1 / 4", BridgeDisplayMode::Norm1, false, false).unwrap(),
+            "0.25"
+        );
+        assert_eq!(
+            eval_formatted("1 / 4", BridgeDisplayMode::Norm1, true, false).unwrap(),
+            "0,25"
+        );
+        assert_eq!(
+            eval_formatted("2 / 3", BridgeDisplayMode::Norm1, false, true).unwrap(),
+            "2/3"
+        );
+        assert_eq!(
+            eval_formatted("1 / 1000", BridgeDisplayMode::Norm1, false, false).unwrap(),
+            "1e-3"
+        );
+        assert_eq!(
+            eval_formatted("1 / 1000", BridgeDisplayMode::Norm2, false, false).unwrap(),
+            "0.001"
+        );
+        assert_eq!(
+            eval_formatted("1235 / 1000", BridgeDisplayMode::Sci(3), false, false).unwrap(),
+            "1.24e0"
+        );
+    }
+
+    #[test]
+    fn propagates_eval_errors() {
+        assert!(eval_formatted("1 / 0", BridgeDisplayMode::Norm1, false, false).is_err());
+    }
+}
