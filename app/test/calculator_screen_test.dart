@@ -1,4 +1,3 @@
-import 'dart:ffi';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ganaka/ffi/ganaka_bridge.dart';
@@ -13,16 +12,37 @@ Future<void> _tapKey(WidgetTester tester, String label) async {
   await tester.pump();
 }
 
+class _TestGanakaBridge implements GanakaBridge {
+  _TestGanakaBridge(this._handler);
+
+  final String Function(String expr, GanakaDisplayMode mode) _handler;
+
+  @override
+  String evaluate(
+    String expression, {
+    GanakaDisplayMode mode = GanakaDisplayMode.norm1,
+    int sciDigits = 3,
+    bool useComma = false,
+    bool allowFractions = false,
+  }) {
+    return _handler(expression, mode);
+  }
+
+  @override
+  void dispose() {}
+}
+
 Future<void> _pumpScreen(
   WidgetTester tester, {
   CalculatorPrefs initialPrefs = const CalculatorPrefs(historyEnabled: false),
   HistoryStore? historyStore,
+  GanakaBridge? bridge,
 }) async {
   final store = historyStore ?? HistoryStore();
   await tester.pumpWidget(
     MaterialApp(
       home: CalculatorScreen(
-        bridge: GanakaBridge(library: DynamicLibrary.process()),
+        bridge: bridge ?? _TestGanakaBridge((expr, mode) => '0'),
         historyStore: store,
         initialPrefs: initialPrefs,
       ),
@@ -97,7 +117,7 @@ void main() {
   testWidgets('Equals evaluates expression and respects opt-in history',
       (WidgetTester tester) async {
     final historyStore = HistoryStore();
-    final bridge = _FakeGanakaBridge((expr, mode) => expr == '12+3' ? '15' : '0');
+    final bridge = _TestGanakaBridge((expr, mode) => expr == '12+3' ? '15' : '0');
 
     await tester.pumpWidget(
       MaterialApp(
@@ -127,7 +147,7 @@ void main() {
 
   testWidgets('Equals displays bridge StateError message on invalid input',
       (WidgetTester tester) async {
-    final bridge = _FakeGanakaBridge(
+    final bridge = _TestGanakaBridge(
       (expr, mode) => throw StateError('Syntax error'),
     );
 
@@ -150,19 +170,4 @@ void main() {
 
 }
 
-class _FakeGanakaBridge extends GanakaBridge {
-  _FakeGanakaBridge(this._handler);
 
-  final String Function(String expr, GanakaDisplayMode mode) _handler;
-
-  @override
-  String evaluate(
-    String expression, {
-    GanakaDisplayMode mode = GanakaDisplayMode.norm1,
-    int sciDigits = 3,
-    bool useComma = false,
-    bool allowFractions = false,
-  }) {
-    return _handler(expression, mode);
-  }
-}
