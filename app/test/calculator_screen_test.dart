@@ -28,8 +28,6 @@ class _TestGanakaBridge implements GanakaBridge {
     return _handler(expression, mode);
   }
 
-  @override
-  void dispose() {}
 }
 
 Future<void> _pumpScreen(
