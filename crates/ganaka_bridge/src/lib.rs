@@ -20,6 +20,25 @@ impl From<BridgeDisplayMode> for DisplayMode {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BridgeUserPrefs {
+    pub display_mode: BridgeDisplayMode,
+    pub use_comma: bool,
+    pub allow_fractions: bool,
+    pub history_enabled: bool,
+}
+
+impl Default for BridgeUserPrefs {
+    fn default() -> Self {
+        Self {
+            display_mode: BridgeDisplayMode::Norm1,
+            use_comma: false,
+            allow_fractions: false,
+            history_enabled: false,
+        }
+    }
+}
+
 pub fn eval_formatted(
     expression: &str,
     mode: BridgeDisplayMode,
@@ -35,9 +54,27 @@ pub fn eval_formatted(
     evaluate_and_format(expression, &ctx, opts)
 }
 
+pub fn eval_with_prefs(expression: &str, prefs: BridgeUserPrefs) -> Result<String, CalcError> {
+    eval_formatted(
+        expression,
+        prefs.display_mode,
+        prefs.use_comma,
+        prefs.allow_fractions,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_prefs_keep_history_disabled() {
+        let prefs = BridgeUserPrefs::default();
+        assert!(!prefs.history_enabled);
+        assert_eq!(prefs.display_mode, BridgeDisplayMode::Norm1);
+        assert!(!prefs.use_comma);
+        assert!(!prefs.allow_fractions);
+    }
 
     #[test]
     fn evaluates_across_display_modes_and_marks() {
