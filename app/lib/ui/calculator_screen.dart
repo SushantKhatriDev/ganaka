@@ -322,7 +322,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                 },
               ),
               const SizedBox(height: 8),
-              Expanded(
+              SizedBox(
+                height: 280,
                 child: GridView.builder(
                   itemCount: mainKeys.length,
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
